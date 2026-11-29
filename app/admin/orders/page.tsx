@@ -83,6 +83,7 @@ export default function OrdersPage() {
                 const next = [...prev, id];
                 try {
                     localStorage.setItem('magyarekszer_viewed_orders', JSON.stringify(next));
+                    window.dispatchEvent(new Event('ordersViewedUpdated'));
                 } catch (e) {}
                 return next;
             });
@@ -188,6 +189,7 @@ export default function OrdersPage() {
                 if (data.success && Array.isArray(data.orders)) {
                     setServerOrders(data.orders);
                     setExpandedOrder(null);
+                    window.dispatchEvent(new Event('ordersListUpdated'));
                 } else {
                     fetchServerOrders();
                 }
