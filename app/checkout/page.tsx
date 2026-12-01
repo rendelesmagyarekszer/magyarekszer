@@ -970,8 +970,11 @@ export default function CheckoutPage() {
                                     <Gift className="h-5 w-5 text-[#c9a56a]" />
                                     7. Ajándékutalvány
                                 </h2>
-                                <p className="text-sm text-[#fdfdf3]/80 font-serif italic mb-6">
+                                <p className="text-sm text-[#fdfdf3]/80 font-serif italic mb-2">
                                     {giftVouchers.description || 'Szeretne ajándékutalványt is vásárolni szeretteinek?'}
+                                </p>
+                                <p className="text-[11px] text-[#c9a56a]/70 mb-6">
+                                    Az ajándékutalványra kuponkedvezmény nem vonatkozik.
                                 </p>
 
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

@@ -105,6 +105,21 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         setCartItems([]);
     };
 
+    const isGiftVoucherItem = (item: CartItem) => {
+        const idStr = String(item.id || '').toLowerCase();
+        const catStr = String(item.category || '').toLowerCase();
+        const nameStr = String(item.name || '').toLowerCase();
+        return (
+            idStr.includes('gift-voucher') ||
+            catStr.includes('utalvany') ||
+            catStr.includes('utalvány') ||
+            catStr.includes('voucher') ||
+            nameStr.includes('utalvány') ||
+            nameStr.includes('utalvany') ||
+            nameStr.includes('gift voucher')
+        );
+    };
+
     const applyCoupon = (code: string) => {
         const coupon = coupons.find(c => c.code.toUpperCase() === code.toUpperCase().trim());
         
@@ -121,10 +136,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         const expiryDate = new Date(`${coupon.expiryDate}T23:59:59`);
         if (now > expiryDate) return "Ez a kupon már lejárt";
 
+        const nonVoucherItems = cartItems.filter(item => !isGiftVoucherItem(item));
+        if (nonVoucherItems.length === 0) {
+            return "Ajándékutalványra kuponkód nem használható fel";
+        }
+
         if (coupon.categories && coupon.categories.length > 0) {
-            const hasEligibleItem = cartItems.some(item => Boolean(item.category && coupon.categories!.includes(item.category)));
+            const hasEligibleItem = nonVoucherItems.some(item => Boolean(item.category && coupon.categories!.includes(item.category)));
             if (!hasEligibleItem) {
-                return "Ez a kupon a kosárban lévő termékek kategóriájára nem érvényes";
+                return "Ez a kupon a kosárban lévő ékszerek kategóriájára nem érvényes";
             }
         }
         
@@ -165,11 +185,17 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     let couponDiscount = 0;
     if (appliedCoupon) {
         const hasCategoryFilter = Array.isArray(appliedCoupon.categories) && appliedCoupon.categories.length > 0;
+        const eligibleItems = cartItems.filter(item => {
+            if (isGiftVoucherItem(item)) return false;
+            if (hasCategoryFilter) {
+                return Boolean(item.category && appliedCoupon.categories.includes(item.category));
+            }
+            return true;
+        });
+        const eligibleSubtotal = eligibleItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
         const eligibleTotal = hasCategoryFilter
-            ? cartItems
-                .filter(item => Boolean(item.category && appliedCoupon.categories.includes(item.category)))
-                .reduce((sum, item) => sum + (item.price * item.quantity), 0)
-            : Math.max(0, baseTotal - collectionDiscount);
+            ? eligibleSubtotal
+            : Math.max(0, eligibleSubtotal - collectionDiscount);
 
         if (eligibleTotal > 0) {
             if (appliedCoupon.discountType === 'percentage') {
