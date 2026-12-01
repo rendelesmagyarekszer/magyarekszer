@@ -83,15 +83,17 @@ export default function OrdersPage() {
                 const next = [...prev, id];
                 try {
                     localStorage.setItem('magyarekszer_viewed_orders', JSON.stringify(next));
-                    window.dispatchEvent(new Event('ordersViewedUpdated'));
                 } catch (e) {}
                 return next;
             });
             // Persist viewed state on server as well
+            window.dispatchEvent(new Event('ordersUpdated'));
             fetch('/api/orders.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ orderId: id, viewed: true })
+            }).then(() => {
+                window.dispatchEvent(new Event('ordersUpdated'));
             }).catch(() => {});
         }
         setExpandedOrder(expandedOrder === id ? null : id);
@@ -189,9 +191,10 @@ export default function OrdersPage() {
                 if (data.success && Array.isArray(data.orders)) {
                     setServerOrders(data.orders);
                     setExpandedOrder(null);
-                    window.dispatchEvent(new Event('ordersListUpdated'));
+                    window.dispatchEvent(new Event('ordersUpdated'));
                 } else {
                     fetchServerOrders();
+                    window.dispatchEvent(new Event('ordersUpdated'));
                 }
             }
         } catch (e) {}

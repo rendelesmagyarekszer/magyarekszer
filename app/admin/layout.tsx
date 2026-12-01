@@ -27,42 +27,57 @@ export default function AdminLayout({
 }) {
     const pathname = usePathname();
     const { t } = useConfig();
-    const { allOrders } = useAuth();
-    const [serverOrders, setServerOrders] = React.useState<any[] | null>(null);
-    const [viewedIds, setViewedIds] = React.useState<string[]>([]);
+    const { allOrders: localOrders } = useAuth();
+    const [serverOrders, setServerOrders] = React.useState<any[]>([]);
+    const [viewedOrderIds, setViewedOrderIds] = React.useState<string[]>([]);
 
-    // Load server orders + locally remembered viewed orders, refresh periodically and on change
-    React.useEffect(() => {
-        const loadViewed = () => {
-            try {
-                const saved = localStorage.getItem('magyarekszer_viewed_orders');
-                const parsed = saved ? JSON.parse(saved) : [];
-                setViewedIds(Array.isArray(parsed) ? parsed : []);
-            } catch (e) {}
-        };
-        const fetchOrders = async () => {
-            try {
-                const res = await fetch('/api/orders.php?t=' + Date.now(), { cache: 'no-store' });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.success && Array.isArray(data.orders)) setServerOrders(data.orders);
+    const loadViewedAndOrders = React.useCallback(async () => {
+        try {
+            const saved = localStorage.getItem('magyarekszer_viewed_orders');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) setViewedOrderIds(parsed);
+            }
+        } catch (e) {}
+
+        try {
+            const res = await fetch('/api/orders.php?t=' + Date.now(), { cache: 'no-store' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.success && Array.isArray(data.orders)) {
+                    setServerOrders(data.orders);
                 }
-            } catch (e) {}
-        };
-        const refresh = () => { loadViewed(); fetchOrders(); };
-        refresh();
-        const interval = setInterval(refresh, 60000);
-        window.addEventListener('ordersViewedUpdated', loadViewed);
-        window.addEventListener('ordersListUpdated', fetchOrders);
-        return () => {
-            clearInterval(interval);
-            window.removeEventListener('ordersViewedUpdated', loadViewed);
-            window.removeEventListener('ordersListUpdated', fetchOrders);
-        };
+            }
+        } catch (e) {}
     }, []);
 
-    const sourceOrders: any[] = serverOrders ?? allOrders;
-    const pendingOrdersCount = sourceOrders.filter(o => !o.viewed && !viewedIds.includes(o.id)).length;
+    React.useEffect(() => {
+        loadViewedAndOrders();
+        const interval = setInterval(loadViewedAndOrders, 30000);
+        const onOrdersUpdated = () => {
+            try {
+                const saved = localStorage.getItem('magyarekszer_viewed_orders');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) setViewedOrderIds(parsed);
+                }
+            } catch (e) {}
+            loadViewedAndOrders();
+        };
+        window.addEventListener('ordersUpdated', onOrdersUpdated);
+        window.addEventListener('storage', onOrdersUpdated);
+        return () => {
+            clearInterval(interval);
+            window.removeEventListener('ordersUpdated', onOrdersUpdated);
+            window.removeEventListener('storage', onOrdersUpdated);
+        };
+    }, [loadViewedAndOrders, pathname]);
+
+    const effectiveOrders = serverOrders.length > 0 ? serverOrders : localOrders;
+    const unopenedOrdersCount = effectiveOrders.filter(
+        (o: any) => !(Boolean(o.viewed) || viewedOrderIds.includes(o.id))
+    ).length;
+
     const [isAuthenticated, setIsAuthenticated] = React.useState(false);
     const [passwordInput, setPasswordInput] = React.useState('');
     const [error, setError] = React.useState(false);
@@ -173,12 +188,13 @@ export default function AdminLayout({
                                 <div className="flex items-center justify-between flex-1">
                                     <span className="text-sm uppercase tracking-widest font-bold">{item.name}</span>
                                     
-                                    {item.href === '/admin/orders' && pendingOrdersCount > 0 && (
-                                        <span
-                                            title={`${pendingOrdersCount} új, még meg nem nyitott rendelés`}
-                                            className="min-w-[24px] h-6 px-2 flex items-center justify-center bg-emerald-500 text-white text-xs font-black rounded-full shadow-[0_0_12px_rgba(16,185,129,0.7)] ring-2 ring-emerald-200/60 animate-pulse"
-                                        >
-                                            {pendingOrdersCount}
+                                    {item.href === '/admin/orders' && unopenedOrdersCount > 0 && (
+                                        <span className={`text-xs font-black px-2.5 py-0.5 rounded-full shadow-lg animate-pulse ${
+                                            isActive
+                                                ? 'bg-[#150e03] text-emerald-300 border border-emerald-400/60'
+                                                : 'bg-emerald-500 text-[#052e16] shadow-[0_0_12px_rgba(16,185,129,0.5)]'
+                                        }`}>
+                                            {unopenedOrdersCount}
                                         </span>
                                     )}
                                 </div>
