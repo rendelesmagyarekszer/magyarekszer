@@ -5,9 +5,10 @@ import { useCart } from '@/components/CartProvider';
 import { useConfig } from '@/components/ConfigProvider';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, ShoppingCart, ShieldCheck, Truck, Scale, BadgeCheck, Phone, AlertCircle, X, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, ShieldCheck, Truck, Scale, BadgeCheck, Phone, AlertCircle, X, Eye, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ImagePreviewModal from '@/components/ImagePreviewModal';
+import { getActiveCouponDiscount } from '@/lib/coupon-utils';
 
 interface ProductClientProps {
     product: any;
@@ -17,7 +18,7 @@ interface ProductClientProps {
 export default function ProductClient({ product: serverProduct, initialCollectionProducts }: ProductClientProps) {
     const { addToCart } = useCart();
     const { 
-        products, collections, language, t, formatPrice, currency,
+        products, collections, language, t, formatPrice, currency, coupons,
         ankerPrices, thickAnkerPrices, barbaraPrices, barbaraChainEnabled, vacationMode,
         availableStones, stonePrices, stoneImages, imageSettings, globalEnamelColors, globalLeatherColors
     } = useConfig();
@@ -780,15 +781,41 @@ export default function ProductClient({ product: serverProduct, initialCollectio
                                     <div className="py-8 border-y border-gold/10">
                                         <p className="text-lg md:text-2xl font-black text-gold tracking-wider md:tracking-widest uppercase leading-snug">{t('quote_only')}</p>
                                     </div>
-                                ) : (
-                                    <div className="py-8 border-y border-gold/10">
-                                        <div className="flex items-baseline gap-4">
-                                            <p className="text-3xl md:text-4xl font-black text-gold tracking-tighter">{formatPrice(displayPrice)}</p>
-                                            <span className="text-ivory/20 text-[10px] font-bold uppercase tracking-[0.3em]">HUF</span>
+                                ) : (() => {
+                                    const activeCouponDeal = getActiveCouponDiscount(product, displayPrice, coupons);
+                                    return (
+                                        <div className="py-8 border-y border-gold/10 space-y-3">
+                                            <div className="flex items-baseline gap-4">
+                                                <p className={activeCouponDeal ? "text-xl md:text-2xl font-bold text-ivory/50 line-through tracking-tight" : "text-3xl md:text-4xl font-black text-gold tracking-tighter"}>
+                                                    {formatPrice(displayPrice)}
+                                                </p>
+                                                {!activeCouponDeal && (
+                                                    <span className="text-ivory/20 text-[10px] font-bold uppercase tracking-[0.3em]">HUF</span>
+                                                )}
+                                            </div>
+                                            {activeCouponDeal && (
+                                                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-400/35 space-y-1.5">
+                                                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                                        <div className="flex items-baseline gap-2.5">
+                                                            <p className="text-3xl md:text-4xl font-black text-emerald-300 tracking-tighter">
+                                                                {formatPrice(activeCouponDeal.discountedPrice)}
+                                                            </p>
+                                                            <span className="text-emerald-300/70 text-[10px] font-bold uppercase tracking-[0.2em]">HUF</span>
+                                                        </div>
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#c9a56a]/20 border border-[#c9a56a]/60 text-[#f5d593] text-[10px] font-black uppercase tracking-widest">
+                                                            <Sparkles className="h-3 w-3" />
+                                                            {activeCouponDeal.badgeLabel} • {activeCouponDeal.coupon.code}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[11px] text-ivory/75 font-serif italic">
+                                                        Kedvezményes ár a <strong className="text-[#f5d593] not-italic">{activeCouponDeal.coupon.code}</strong> kuponkód pénztárnál történő megadásával.
+                                                    </p>
+                                                </div>
+                                            )}
+                                            {isKolie && <p className="text-[9px] text-gold/60 uppercase font-black tracking-widest mt-2 bg-gold/5 py-1 px-3 rounded inline-block">Lánccal együtt</p>}
                                         </div>
-                                        {isKolie && <p className="text-[9px] text-gold/60 uppercase font-black tracking-widest mt-2 bg-gold/5 py-1 px-3 rounded inline-block">Lánccal együtt</p>}
-                                    </div>
-                                )}
+                                    );
+                                })()}
 
                                 <div className="space-y-4">
                                     {validationError && <div className="bg-red-950/40 border border-red-500/30 text-red-400 p-4 rounded-xl text-[10px] uppercase tracking-widest font-bold text-center">{validationError}</div>}

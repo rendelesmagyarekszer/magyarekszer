@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Check, ShoppingCart, ArrowRight } from 'lucide-react';
 
 import { Product } from '@/lib/data';
+import { getActiveCouponDiscount } from '@/lib/coupon-utils';
 
 interface ProductCardProps {
     product: Product;
@@ -17,9 +18,14 @@ interface ProductCardProps {
 
 const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     const { addToCart } = useCart();
-    const { formatPrice, t, language } = useConfig();
+    const { formatPrice, t, language, coupons } = useConfig();
     const router = useRouter();
     const [isAdded, setIsAdded] = useState(false);
+
+    const couponDeal = React.useMemo(
+        () => getActiveCouponDiscount(product, product.price, coupons),
+        [product, coupons]
+    );
 
     // Check if product requires customization
     const requiresCustomization = 
@@ -61,6 +67,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     />
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-500"></div>
                 </Link>
+                {couponDeal && (
+                    <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-[#150e03]/90 border border-[#c9a56a] text-[#f5d593] text-[10px] sm:text-[11px] font-black tracking-wider shadow-lg backdrop-blur-sm">
+                        {couponDeal.badgeLabel}
+                    </div>
+                )}
             </div>
 
             {/* Product Info */}
@@ -90,6 +101,20 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     <p className="text-[10px] sm:text-sm font-bold gold-text mb-3 sm:mb-6 mt-1 uppercase tracking-wider md:tracking-widest text-gold/80 leading-snug">
                         {t('quote_only')}
                     </p>
+                ) : couponDeal ? (
+                    <div className="mb-3 sm:mb-5 space-y-1">
+                        <p className="text-xs sm:text-sm text-ivory/50 line-through font-medium">
+                            {formatPrice(product.price)}
+                        </p>
+                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <p className="text-base sm:text-xl font-black text-emerald-300 tracking-tight">
+                                {formatPrice(couponDeal.discountedPrice)}
+                            </p>
+                            <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-[#f5d593] bg-[#c9a56a]/15 border border-[#c9a56a]/40 px-1.5 py-0.5 rounded">
+                                Kuponnal ({couponDeal.coupon.code})
+                            </span>
+                        </div>
+                    </div>
                 ) : (
                     <p className="text-base sm:text-xl font-bold gold-text mb-3 sm:mb-6">
                         {formatPrice(product.price)}
