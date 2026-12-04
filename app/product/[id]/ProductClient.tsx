@@ -175,6 +175,7 @@ export default function ProductClient({ product: serverProduct, initialCollectio
     }, [isMedalCategory, isKolie, accessoryType, chainType, chainLength]);
 
     const isKoves = product.allowsStone || product.name.toLowerCase().includes('köves') || product.name.toLowerCase().includes('koves');
+    const stoneCount = Math.max(1, Number(product.stoneCount) || 1);
     const isWeddingPair = (product.category === 'eljegyzesi-es-karikagyuruk' || product.category === 'eljegyzesi-gyuruk') && product.price === 89000;
 
     const getChainPriceOptions = () => {
@@ -246,7 +247,7 @@ export default function ProductClient({ product: serverProduct, initialCollectio
             parts.push(`Bőr színe: ${leatherColor === 'fekete' ? 'Fekete' : 'Csoki Barna'}`);
         }
         if (selectedStone) {
-            parts.push(`Kő: ${t(selectedStone)}`);
+            parts.push(stoneCount > 1 ? `Kő: ${t(selectedStone)} (${stoneCount} db)` : `Kő: ${t(selectedStone)}`);
         }
         if (product.isGoldEngagementRing) {
             parts.push(`Arany színe: ${t(goldColor)}`);
@@ -268,9 +269,11 @@ export default function ProductClient({ product: serverProduct, initialCollectio
             }
         }
         if (selectedStone && effectiveStonePrices) {
-            const stonePrice = effectiveStonePrices[selectedStone];
-            if (stonePrice !== undefined) {
-                total += stonePrice;
+            const unitStonePrice = effectiveStonePrices[selectedStone] !== undefined
+                ? effectiveStonePrices[selectedStone]
+                : effectiveStonePrices[selectedStone.toLowerCase()];
+            if (unitStonePrice !== undefined) {
+                total += unitStonePrice * stoneCount;
             }
         }
         return total;
@@ -715,10 +718,18 @@ export default function ProductClient({ product: serverProduct, initialCollectio
                                     {/* Stone Selection */}
                                     {isKoves && (
                                         <div className="space-y-4">
-                                            <label className="flex items-center text-[10px] uppercase tracking-[0.4em] font-black text-gold">{t('stone_selection')}</label>
+                                            <label className="flex items-center gap-2 text-[10px] uppercase tracking-[0.4em] font-black text-gold">
+                                                <span>{t('stone_selection')}</span>
+                                                {stoneCount > 1 && (
+                                                    <span className="px-2 py-0.5 rounded bg-gold/15 border border-gold/30 text-[9px] tracking-widest text-[#f5d593]">
+                                                        {stoneCount} db kő
+                                                    </span>
+                                                )}
+                                            </label>
                                             <div className="flex flex-wrap gap-2.5">
                                                 {stoneOptions.map((stoneKey, idx) => {
-                                                    const price = effectiveStonePrices[stoneKey] !== undefined ? effectiveStonePrices[stoneKey] : (effectiveStonePrices[stoneKey.toLowerCase()] !== undefined ? effectiveStonePrices[stoneKey.toLowerCase()] : 0);
+                                                    const unitPrice = effectiveStonePrices[stoneKey] !== undefined ? effectiveStonePrices[stoneKey] : (effectiveStonePrices[stoneKey.toLowerCase()] !== undefined ? effectiveStonePrices[stoneKey.toLowerCase()] : 0);
+                                                    const totalStonePrice = unitPrice * stoneCount;
                                                     const stoneImg = stoneImages?.[stoneKey] || stoneImages?.[stoneKey.toLowerCase()] || '';
                                                     const isSelected = selectedStone === stoneKey;
                                                     return (
@@ -747,7 +758,9 @@ export default function ProductClient({ product: serverProduct, initialCollectio
                                                                 </div>
                                                             )}
                                                             <span className="text-[9px] uppercase font-black tracking-wider leading-tight line-clamp-2">{t(stoneKey)}</span>
-                                                            <span className="text-[8px] opacity-65 font-medium whitespace-nowrap mt-0.5">{price > 0 ? `+${formatPrice(price)}` : '0 Ft'}</span>
+                                                            <span className="text-[8px] opacity-65 font-medium whitespace-nowrap mt-0.5">
+                                                                {totalStonePrice > 0 ? `+${formatPrice(totalStonePrice)}` : '0 Ft'}
+                                                            </span>
                                                         </button>
                                                     );
                                                 })}

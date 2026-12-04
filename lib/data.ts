@@ -10,6 +10,7 @@ export interface Product {
     history?: string;
     isKolie?: boolean;
     allowsStone?: boolean;
+    stoneCount?: number;
     isEnamel?: boolean;
     enamelColors?: string[];
     enamelRequiredCount?: 1 | 2;

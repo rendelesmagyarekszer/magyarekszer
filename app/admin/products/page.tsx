@@ -555,21 +555,50 @@ function AdminProductsContent() {
                                                     </div>
                                                 </div>
 
-                                                <div className="flex items-center gap-4 bg-gold/5 p-6 border border-gold/10 rounded-md">
-                                                    <input 
-                                                        type="checkbox" 
-                                                        id="allowsStone"
-                                                        checked={editingProduct.allowsStone || false}
-                                                        onChange={(e) => setEditingProduct({...editingProduct, allowsStone: e.target.checked})}
-                                                        className="w-5 h-5 accent-gold cursor-pointer"
-                                                    />
-                                                    <div className="space-y-1">
-                                                        <label htmlFor="allowsStone" className="text-xs uppercase tracking-[0.2em] font-black text-gold cursor-pointer">Választható Kövek</label>
-                                                        <p className="text-[10px] text-ivory/40 uppercase tracking-widest leading-relaxed">
-                                                            Ha be van kapcsolva, a vásárló kérhet bele követ (Sólyomszem, Gránát, stb.) <br/>
-                                                            felár ellenében (+3 000 Ft).
-                                                        </p>
+                                                <div className="bg-gold/5 p-6 border border-gold/10 rounded-md space-y-4">
+                                                    <div className="flex items-center gap-4">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            id="allowsStone"
+                                                            checked={editingProduct.allowsStone || false}
+                                                            onChange={(e) => setEditingProduct({...editingProduct, allowsStone: e.target.checked, stoneCount: editingProduct.stoneCount || 1})}
+                                                            className="w-5 h-5 accent-gold cursor-pointer"
+                                                        />
+                                                        <div className="space-y-1">
+                                                            <label htmlFor="allowsStone" className="text-xs uppercase tracking-[0.2em] font-black text-gold cursor-pointer">Választható Kövek</label>
+                                                            <p className="text-[10px] text-ivory/40 uppercase tracking-widest leading-relaxed">
+                                                                Ha be van kapcsolva, a vásárló kérhet bele követ (Holdkő, Igazgyöngy, Gránát, stb.).
+                                                            </p>
+                                                        </div>
                                                     </div>
+
+                                                    {(editingProduct.allowsStone || (editingProduct.name || '').toLowerCase().includes('köves') || (editingProduct.name || '').toLowerCase().includes('koves')) && (
+                                                        <div className="pt-4 border-t border-gold/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                                            <div className="space-y-1">
+                                                                <label htmlFor="stoneCount" className="text-[11px] uppercase tracking-[0.2em] font-black text-[#f1d592]">
+                                                                    Kövek száma az ékszerben (db)
+                                                                </label>
+                                                                <p className="text-[10px] text-ivory/50 leading-relaxed">
+                                                                    Pl. karkötőnél ha 5 db kő kell bele és a vevő 3 000 Ft-os követ (pl. Holdkő) választ, automatikusan 5 × 3 000 Ft = +15 000 Ft felárat számol.
+                                                                </p>
+                                                            </div>
+                                                            <div className="flex items-center gap-2 shrink-0">
+                                                                <input
+                                                                    id="stoneCount"
+                                                                    type="number"
+                                                                    min={1}
+                                                                    max={50}
+                                                                    value={editingProduct.stoneCount ?? 1}
+                                                                    onChange={(e) => {
+                                                                        const val = parseInt(e.target.value, 10);
+                                                                        setEditingProduct({ ...editingProduct, stoneCount: isNaN(val) || val < 1 ? 1 : val });
+                                                                    }}
+                                                                    className="w-24 bg-[#0d0902] border border-gold/30 p-3 rounded-lg text-center text-base font-black text-[#fdfdf3] outline-none focus:border-gold"
+                                                                />
+                                                                <span className="text-xs uppercase font-black text-gold/70">db kő</span>
+                                                            </div>
+                                                        </div>
+                                                    )}
                                                 </div>
 
                                                 {/* Enamel Toggle */}
