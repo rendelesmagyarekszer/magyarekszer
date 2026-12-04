@@ -111,7 +111,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                                 {formatPrice(couponDeal.discountedPrice)}
                             </p>
                             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-[#f5d593] bg-[#c9a56a]/15 border border-[#c9a56a]/40 px-1.5 py-0.5 rounded">
-                                Kuponnal ({couponDeal.coupon.code})
+                                Akció
                             </span>
                         </div>
                     </div>

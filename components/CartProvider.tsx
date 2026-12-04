@@ -2,11 +2,13 @@
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { Product } from '@/lib/data';
+import { getActiveCouponDiscount, isChainProduct } from '@/lib/coupon-utils';
 import { useConfig } from './ConfigProvider';
 
 interface CartItem extends Product {
     quantity: number;
     selectedCustomization?: string;
+    chainAddonPrice?: number;
 }
 
 interface LastAddedNotification {
@@ -17,13 +19,14 @@ interface LastAddedNotification {
 
 interface CartContextType {
     cartItems: CartItem[];
-    addToCart: (product: Product, customization?: string) => void;
+    addToCart: (product: Product & { chainAddonPrice?: number }, customization?: string) => void;
     removeFromCart: (productId: string, customization?: string) => void;
     clearCart: () => void;
     totalAmount: number;
     discountAmount: number;
     baseTotal: number;
     appliedCoupon: any | null;
+    autoPromotionLabel: string | null;
     applyCoupon: (code: string) => string | null; // returns error message or null if success
     removeCoupon: () => void;
     lastAddedItem: LastAddedNotification | null;
@@ -72,7 +75,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [cartItems, isInitialized]);
 
-    const addToCart = (product: Product, customization?: string) => {
+    const addToCart = (product: Product & { chainAddonPrice?: number }, customization?: string) => {
         setCartItems(prev => {
             const existingItem = prev.find(item => 
                 item.id === product.id && item.selectedCustomization === customization
@@ -182,31 +185,53 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const baseTotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     const collectionDiscount = getCollectionDiscount(cartItems);
     
-    let couponDiscount = 0;
+    // Automatically apply active promotions to eligible items (never to chains, chain add-ons, or gift vouchers)
+    let autoPromotionDiscount = 0;
+    let autoPromotionLabel: string | null = null;
+    cartItems.forEach((item) => {
+        if (isGiftVoucherItem(item) || isChainProduct(item)) return;
+        const discountableUnitPrice = Math.max(0, item.price - (item.chainAddonPrice || 0));
+        if (discountableUnitPrice <= 0) return;
+        const deal = getActiveCouponDiscount(item, discountableUnitPrice, coupons);
+        if (deal && deal.discountAmount > 0) {
+            autoPromotionDiscount += deal.discountAmount * item.quantity;
+            if (!autoPromotionLabel) {
+                autoPromotionLabel = deal.coupon.discountType === 'percentage'
+                    ? `Akció (${deal.badgeLabel})`
+                    : `Akció (${deal.coupon.code})`;
+            }
+        }
+    });
+
+    let manualCouponDiscount = 0;
     if (appliedCoupon) {
         const hasCategoryFilter = Array.isArray(appliedCoupon.categories) && appliedCoupon.categories.length > 0;
         const eligibleItems = cartItems.filter(item => {
-            if (isGiftVoucherItem(item)) return false;
+            if (isGiftVoucherItem(item) || isChainProduct(item)) return false;
             if (hasCategoryFilter) {
                 return Boolean(item.category && appliedCoupon.categories.includes(item.category));
             }
             return true;
         });
-        const eligibleSubtotal = eligibleItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const eligibleSubtotal = eligibleItems.reduce(
+            (sum, item) => sum + (Math.max(0, item.price - (item.chainAddonPrice || 0)) * item.quantity),
+            0
+        );
         const eligibleTotal = hasCategoryFilter
             ? eligibleSubtotal
             : Math.max(0, eligibleSubtotal - collectionDiscount);
 
         if (eligibleTotal > 0) {
             if (appliedCoupon.discountType === 'percentage') {
-                couponDiscount = Math.round(eligibleTotal * (appliedCoupon.value / 100));
+                manualCouponDiscount = Math.round(eligibleTotal * (appliedCoupon.value / 100));
             } else {
-                couponDiscount = Math.min(eligibleTotal, appliedCoupon.value);
+                manualCouponDiscount = Math.min(eligibleTotal, appliedCoupon.value);
             }
         }
     }
 
-    const discountAmount = collectionDiscount + couponDiscount;
+    const couponDiscount = Math.max(autoPromotionDiscount, manualCouponDiscount);
+    const discountAmount = Math.min(baseTotal, collectionDiscount + couponDiscount);
     const totalAmount = Math.max(0, baseTotal - discountAmount);
 
     return (
@@ -219,6 +244,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             discountAmount, 
             baseTotal,
             appliedCoupon,
+            autoPromotionLabel,
             applyCoupon,
             removeCoupon,
             lastAddedItem,

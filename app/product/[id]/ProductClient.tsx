@@ -256,6 +256,10 @@ export default function ProductClient({ product: serverProduct, initialCollectio
         return parts.join(', ');
     };
 
+    const chainAddonPrice = (isNecklaceOrMedallion && !isKolie && accessoryType === 'chain')
+        ? (currentChainPrices[chainLength] || 0)
+        : 0;
+
     const getDisplayPrice = () => {
         let total = product.price;
         if (isWeddingPair && ringSelectionMode !== 'pair') {
@@ -263,7 +267,7 @@ export default function ProductClient({ product: serverProduct, initialCollectio
         }
         if (isNecklaceOrMedallion && !isKolie) {
             if (accessoryType === 'chain') {
-                total += (currentChainPrices[chainLength] || 0);
+                total += chainAddonPrice;
             } else if (accessoryType === 'leather') {
                 if (leatherHasClasp) total += 8000;
             }
@@ -795,7 +799,11 @@ export default function ProductClient({ product: serverProduct, initialCollectio
                                         <p className="text-lg md:text-2xl font-black text-gold tracking-wider md:tracking-widest uppercase leading-snug">{t('quote_only')}</p>
                                     </div>
                                 ) : (() => {
-                                    const activeCouponDeal = getActiveCouponDiscount(product, displayPrice, coupons);
+                                    const discountableAmount = Math.max(0, displayPrice - chainAddonPrice);
+                                    const activeCouponDeal = getActiveCouponDiscount(product, discountableAmount, coupons);
+                                    const finalDiscountedDisplayPrice = activeCouponDeal
+                                        ? activeCouponDeal.discountedPrice + chainAddonPrice
+                                        : displayPrice;
                                     return (
                                         <div className="py-8 border-y border-gold/10 space-y-3">
                                             <div className="flex items-baseline gap-4">
@@ -811,17 +819,19 @@ export default function ProductClient({ product: serverProduct, initialCollectio
                                                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                                                         <div className="flex items-baseline gap-2.5">
                                                             <p className="text-3xl md:text-4xl font-black text-emerald-300 tracking-tighter">
-                                                                {formatPrice(activeCouponDeal.discountedPrice)}
+                                                                {formatPrice(finalDiscountedDisplayPrice)}
                                                             </p>
                                                             <span className="text-emerald-300/70 text-[10px] font-bold uppercase tracking-[0.2em]">HUF</span>
                                                         </div>
                                                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#c9a56a]/20 border border-[#c9a56a]/60 text-[#f5d593] text-[10px] font-black uppercase tracking-widest">
                                                             <Sparkles className="h-3 w-3" />
-                                                            {activeCouponDeal.badgeLabel} • {activeCouponDeal.coupon.code}
+                                                            Akció {activeCouponDeal.badgeLabel}
                                                         </span>
                                                     </div>
                                                     <p className="text-[11px] text-ivory/75 font-serif italic">
-                                                        Kedvezményes ár a <strong className="text-[#f5d593] not-italic">{activeCouponDeal.coupon.code}</strong> kuponkód pénztárnál történő megadásával.
+                                                        {chainAddonPrice > 0
+                                                            ? 'A kedvezmény az ékszer árából automatikusan levonódik (a választott lánc árára nem vonatkozik).'
+                                                            : 'A kedvezmény automatikusan levonódik a kosárban, kuponkód megadása nélkül.'}
                                                     </p>
                                                 </div>
                                             )}
@@ -849,7 +859,7 @@ export default function ProductClient({ product: serverProduct, initialCollectio
                                         <button onClick={() => { if (!validateSelection()) return; setIsGoldModalOpen(true); }} className="w-full py-6 bg-gold text-deep-brown rounded-2xl text-[11px] font-black uppercase tracking-[0.4em] hover:bg-[#b08d55] transition-all flex items-center justify-center shadow-xl">{t('quote_request_button')}</button>
                                     ) : (
                                         <>
-                                            <button onClick={() => { if (!validateSelection()) return; addToCart({ ...product, price: displayPrice }, getFinalCustomization()); setIsAdded(true); setTimeout(() => setIsAdded(false), 2000); }} disabled={isAdded} className={`w-full py-6 rounded-2xl text-[11px] font-black uppercase tracking-[0.4em] transition-all flex items-center justify-center gap-4 ${isAdded ? "bg-gold text-deep-brown" : "bg-ivory text-deep-brown hover:bg-gold shadow-xl"}`}><ShoppingCart className="h-5 w-5" />{isAdded ? t('added') : t('add_to_cart')}</button>
+                                            <button onClick={() => { if (!validateSelection()) return; addToCart({ ...product, price: displayPrice, chainAddonPrice }, getFinalCustomization()); setIsAdded(true); setTimeout(() => setIsAdded(false), 2000); }} disabled={isAdded} className={`w-full py-6 rounded-2xl text-[11px] font-black uppercase tracking-[0.4em] transition-all flex items-center justify-center gap-4 ${isAdded ? "bg-gold text-deep-brown" : "bg-ivory text-deep-brown hover:bg-gold shadow-xl"}`}><ShoppingCart className="h-5 w-5" />{isAdded ? t('added') : t('add_to_cart')}</button>
                                             <button onClick={() => { if (!validateSelection()) return; setIsGoldModalOpen(true); }} className="w-full py-5 border border-gold/30 text-gold rounded-2xl text-[10px] font-black uppercase tracking-[0.4em] hover:bg-gold/5 transition-all flex items-center justify-center shadow-lg">{t('order_gold')}</button>
                                         </>
                                     )}

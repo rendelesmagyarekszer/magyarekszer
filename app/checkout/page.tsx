@@ -20,12 +20,9 @@ interface MplPoint {
 }
 
 export default function CheckoutPage() {
-    const { cartItems, totalAmount, baseTotal, discountAmount, clearCart, appliedCoupon, applyCoupon, removeCoupon } = useCart();
-    const { premiumBoxPrice, formatPrice, t, language, vacationMode, addNotification, imageSettings, shippingSettings, giftVouchers } = useConfig();
+    const { cartItems, totalAmount, baseTotal, discountAmount, clearCart, appliedCoupon, autoPromotionLabel } = useCart();
+    const { formatPrice, t, language, vacationMode, addNotification, shippingSettings, giftVouchers } = useConfig();
     const { addOrder } = useAuth();
-    const [couponCode, setCouponCode] = useState('');
-    const [couponError, setCouponError] = useState<string | null>(null);
-    const [isPremiumBoxSelected, setIsPremiumBoxSelected] = useState(false);
     const [selectedVoucherAmount, setSelectedVoucherAmount] = useState<number | null>(null);
     const [voucherQty, setVoucherQty] = useState<number>(1);
     const [marketingConsent, setMarketingConsent] = useState(false);
@@ -162,13 +159,6 @@ export default function CheckoutPage() {
     const [selectedMplPoint, setSelectedMplPoint] = useState<MplPoint | null>(null);
     const [formErrors, setFormErrors] = useState<string | null>(null);
 
-    const handleApplyCoupon = (e: React.FormEvent) => {
-        e.preventDefault();
-        const error = applyCoupon(couponCode);
-        setCouponError(error);
-        if (!error) setCouponCode('');
-    };
-
     // Form State
     const [formData, setFormData] = useState({
         fullName: '',
@@ -274,7 +264,7 @@ export default function CheckoutPage() {
             id: generatedOrderId,
             items: submittedItems,
             shippingCost: shipping.price,
-            couponCode: appliedCoupon?.code || '',
+            couponCode: appliedCoupon?.code || autoPromotionLabel || '',
             discountAmount: discountAmount || 0,
             total: finalTotal,
             comment: formData.comment,
@@ -288,8 +278,7 @@ export default function CheckoutPage() {
             billing: billingInfo,
             paymentMethod: payment.name,
             paymentId: payment.id,
-            premiumBox: isPremiumBoxSelected,
-            premiumBoxPrice: premiumBoxPrice,
+            premiumBox: false,
             marketingConsent: marketingConsent
         };
 
@@ -308,14 +297,14 @@ export default function CheckoutPage() {
             shippingType: isPickup ? 'local-pickup' : 'delivery',
             paymentMethod: payment.name,
             billing: billingInfo,
-            items: cartItems.map(item => ({
+            items: submittedItems.map(item => ({
                 name: item.name,
                 quantity: item.quantity,
                 price: item.price,
                 customization: item.selectedCustomization
             })),
             total: finalTotal,
-            premiumBox: isPremiumBoxSelected,
+            premiumBox: false,
             marketingConsent: marketingConsent
         });
 
@@ -410,7 +399,7 @@ export default function CheckoutPage() {
         );
     }
 
-    const finalTotal = totalAmount + shipping.price + (isPremiumBoxSelected ? premiumBoxPrice : 0) + voucherTotal;
+    const finalTotal = totalAmount + shipping.price + voucherTotal;
 
     return (
         <main className="min-h-screen bg-[#150e03] text-[#fdfdf3] py-10 sm:py-20 px-4">
@@ -879,96 +868,12 @@ export default function CheckoutPage() {
                             </div>
                         </section>
 
-                        {/* 6. Gift Box Options */}
-                        <section>
-                            <h2 className="text-xl font-serif mb-12 uppercase tracking-[0.3em] text-[#c9a56a] border-b border-[#c9a56a]/10 pb-6 italic">
-                                6. Díszdoboz
-                            </h2>
-                            <div className="space-y-6">
-                                <label 
-                                    className={`relative flex items-center justify-between p-10 border cursor-pointer transition-all ${
-                                        !isPremiumBoxSelected ? 'border-[#c9a56a] bg-[#2D3419]/50' : 'border-[#c9a56a]/10 bg-[#2D3419]/10 hover:border-[#c9a56a]/40'
-                                    }`}
-                                >
-                                    <input 
-                                        type="radio" 
-                                        name="giftbox" 
-                                        className="sr-only" 
-                                        checked={!isPremiumBoxSelected}
-                                        onChange={() => setIsPremiumBoxSelected(false)}
-                                    />
-                                     <div className="flex items-center gap-8">
-                                        <div className={`p-4 rounded-full ${!isPremiumBoxSelected ? 'bg-[#c9a56a] text-[#150e03]' : 'bg-[#150e03] text-[#333333]'}`}>
-                                            <CheckCircle2 className="h-4 w-4" />
-                                        </div>
-                                        <div>
-                                            <p className="font-black text-base text-[#fdfdf3] uppercase tracking-[0.2em]">Alap csomagolás</p>
-                                            <p className="text-sm text-[#999999] italic mt-2 tracking-wide font-serif">Klasszikus, igényes csomagolás minden ékszerünkhöz.</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4">
-                                        <p className="font-black text-sm text-[#c9a56a] tracking-[0.1em]">Ingyenes</p>
-                                        <button 
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                setPreviewModal({ isOpen: true, src: imageSettings.standard_box, title: 'Alap csomagolás bemutatása' });
-                                            }}
-                                            className="p-3 bg-[#150e03] border border-[#c9a56a]/30 rounded-full text-[#c9a56a] hover:scale-110 transition-transform shadow-lg"
-                                            title="Kép megtekintése"
-                                        >
-                                            <Eye className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                </label>
-
-                                <label 
-                                    className={`relative flex items-center justify-between p-10 border cursor-pointer transition-all ${
-                                        isPremiumBoxSelected ? 'border-[#c9a56a] bg-[#2D3419]/50' : 'border-[#c9a56a]/10 bg-[#2D3419]/10 hover:border-[#c9a56a]/40'
-                                    }`}
-                                >
-                                    <input 
-                                        type="radio" 
-                                        name="giftbox" 
-                                        className="sr-only" 
-                                        checked={isPremiumBoxSelected}
-                                        onChange={() => setIsPremiumBoxSelected(true)}
-                                    />
-                                    <div className="flex items-center gap-8">
-                                        <div className={`p-4 rounded-full ${isPremiumBoxSelected ? 'bg-[#c9a56a] text-[#150e03]' : 'bg-[#150e03] text-[#333333]'}`}>
-                                            <Star className="h-4 w-4" />
-                                        </div>
-                                        <div>
-                                            <p className="font-black text-base text-[#fdfdf3] uppercase tracking-[0.2em]">Prémium Díszdoboz</p>
-                                            <p className="text-sm text-[#999999] italic mt-2 tracking-wide font-serif">Különleges, extra minőségű díszdoboz az ünnepi pillanatokhoz.</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-4">
-                                        <p className="font-black text-sm text-[#c9a56a] tracking-[0.1em]">+{formatPrice(premiumBoxPrice)}</p>
-                                        <button 
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                setPreviewModal({ isOpen: true, src: imageSettings.premium_box, title: 'Prémium Díszdoboz bemutatása' });
-                                            }}
-                                            className="p-3 bg-[#150e03] border border-[#c9a56a]/30 rounded-full text-[#c9a56a] hover:scale-110 transition-transform shadow-lg"
-                                            title="Kép megtekintése"
-                                        >
-                                            <Eye className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                </label>
-                            </div>
-                        </section>
-
-                        {/* 7. Gift Voucher Upsell */}
+                        {/* 6. Gift Voucher Upsell */}
                         {giftVouchers?.enabled && Array.isArray(giftVouchers.amounts) && giftVouchers.amounts.length > 0 && (
                             <section>
                                 <h2 className="text-xl font-serif mb-6 uppercase tracking-[0.3em] text-[#c9a56a] border-b border-[#c9a56a]/10 pb-6 italic flex items-center gap-3">
                                     <Gift className="h-5 w-5 text-[#c9a56a]" />
-                                    7. Ajándékutalvány
+                                    6. Ajándékutalvány
                                 </h2>
                                 <p className="text-sm text-[#fdfdf3]/80 font-serif italic mb-2">
                                     {giftVouchers.description || 'Szeretne ajándékutalványt is vásárolni szeretteinek?'}
@@ -1075,18 +980,6 @@ export default function CheckoutPage() {
                                     </div>
                                 ))}
 
-                                {isPremiumBoxSelected && (
-                                    <div className="flex justify-between items-center text-sm uppercase tracking-widest text-[#c9a56a] bg-[#c9a56a]/10 p-4 border border-[#c9a56a]/20 rounded-xl">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-6 h-6 rounded-full bg-[#150e03] flex items-center justify-center border border-[#c9a56a]/20">
-                                                <Star className="h-3 w-3" />
-                                            </div>
-                                            <span className="font-black">Prémium Díszdoboz</span>
-                                        </div>
-                                        <span className="font-bold">{formatPrice(premiumBoxPrice)}</span>
-                                    </div>
-                                )}
-
                                 {selectedVoucherAmount && (
                                     <div className="flex justify-between items-center text-sm uppercase tracking-widest text-[#f1d592] bg-[#c9a56a]/15 p-4 border border-[#c9a56a]/35 rounded-xl">
                                         <div className="flex items-center gap-3">
@@ -1098,50 +991,6 @@ export default function CheckoutPage() {
                                         <span className="font-bold shrink-0">{formatPrice(voucherTotal)}</span>
                                     </div>
                                 )}
-
-
-                                {/* Coupon Section */}
-                                <div className="pt-8 border-t border-[#c9a56a]/10 mt-8">
-                                    {!appliedCoupon ? (
-                                        <div className="flex gap-2">
-                                            <input 
-                                                type="text" 
-                                                placeholder="Kuponkód"
-                                                value={couponCode}
-                                                onChange={(e) => setCouponCode(e.target.value)}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') {
-                                                        e.preventDefault();
-                                                        handleApplyCoupon(e as any);
-                                                    }
-                                                }}
-                                                className="flex-1 bg-black/40 border border-[#c9a56a]/20 p-3 text-sm uppercase font-black tracking-widest text-[#fdfdf3] outline-none focus:border-[#c9a56a] transition-all"
-                                            />
-                                            <button 
-                                                type="button"
-                                                onClick={handleApplyCoupon}
-                                                className="bg-[#c9a56a] text-[#150e03] px-4 py-2 text-sm font-black uppercase tracking-widest hover:bg-[#b08d55] transition-all"
-                                            >
-                                                Ok
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <div className="flex items-center justify-between bg-[#c9a56a]/5 p-3 border border-[#c9a56a]/20">
-                                            <div className="flex items-center gap-2">
-                                                <Ticket className="h-3 w-3 text-[#c9a56a]" />
-                                                <span className="text-sm font-black uppercase tracking-widest text-[#c9a56a]">{appliedCoupon.code}</span>
-                                            </div>
-                                            <button 
-                                                type="button"
-                                                onClick={removeCoupon}
-                                                className="text-[#999999] hover:text-red-500 transition-colors"
-                                            >
-                                                <X className="h-4 w-4" />
-                                            </button>
-                                        </div>
-                                    )}
-                                    {couponError && <p className="text-xs text-red-500 mt-2 font-bold uppercase tracking-widest italic">{couponError}</p>}
-                                </div>
                             </div>
 
                             <div className="space-y-8 text-sm uppercase font-black tracking-[0.3em] mb-16">
@@ -1150,8 +999,8 @@ export default function CheckoutPage() {
                                     <span>{formatPrice(baseTotal)}</span>
                                 </div>
                                 {discountAmount > 0 && (
-                                    <div className="flex justify-between text-[#c9a56a]">
-                                        <span>Csomagkedvezmény (Kollekció)</span>
+                                    <div className="flex justify-between text-emerald-300">
+                                        <span>{autoPromotionLabel || 'Kedvezmény'}</span>
                                         <span>-{formatPrice(discountAmount)}</span>
                                     </div>
                                 )}

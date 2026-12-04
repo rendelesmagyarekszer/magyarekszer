@@ -161,8 +161,8 @@ export default function CartClient() {
                                     <span className="text-[#fdfdf3]">{formatPrice(baseTotal)}</span>
                                 </div>
                                 {discountAmount > 0 && (
-                                    <div className="flex justify-between text-[#c9a56a]">
-                                        <span>Csomagkedvezmény (Kollekció)</span>
+                                    <div className="flex justify-between text-emerald-300">
+                                        <span>Kedvezmény</span>
                                         <span>-{formatPrice(discountAmount)}</span>
                                     </div>
                                 )}

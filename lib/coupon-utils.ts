@@ -23,6 +23,11 @@ export function isGiftVoucherProduct(product: Pick<Product, 'id' | 'name' | 'cat
     );
 }
 
+export function isChainProduct(product: Pick<Product, 'category'>): boolean {
+    const catStr = String(product.category || '').toLowerCase();
+    return catStr === 'noi-lancok' || catStr === 'nyaklancok' || catStr === 'lancok';
+}
+
 export function getActiveCouponDiscount(
     product: Pick<Product, 'id' | 'name' | 'category' | 'isGoldOnly' | 'isGoldEngagementRing'>,
     price: number,
@@ -31,6 +36,7 @@ export function getActiveCouponDiscount(
     if (!price || price <= 0) return null;
     if (product.isGoldOnly || product.isGoldEngagementRing) return null;
     if (isGiftVoucherProduct(product)) return null;
+    if (isChainProduct(product)) return null;
     if (!Array.isArray(coupons) || coupons.length === 0) return null;
 
     const now = new Date();
